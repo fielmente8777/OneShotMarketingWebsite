@@ -2,15 +2,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  LEAD_TO,
+  EAZOTEL_DOMAIN,
+  EAZOTEL_ENDPOINT,
   RateLimiter,
-  buildEmail,
   cleanText,
   clientIp,
-  escapeHtml,
-  formTitle,
+  leadDescription,
+  leadPhone,
   parseLead,
   sameOrigin,
+  toEazotel,
 } from "../src/lib/lead.ts";
 
 const good = {
@@ -23,23 +24,43 @@ const good = {
   message: "Need SEO help",
 };
 
-test("leads only ever go to info@oneshotmarketing.ca", () => {
-  assert.equal(LEAD_TO, "info@oneshotmarketing.ca");
+test("same Eazotel endpoint and site key as the previous site", () => {
+  assert.equal(EAZOTEL_ENDPOINT, "https://nexon.eazotel.com/eazotel/addcontacts");
+  assert.equal(EAZOTEL_DOMAIN, "oneshotmarketing");
 });
 
 test("a valid quote bar lead passes with fields in a fixed order", () => {
   const r = parseLead(good);
   assert.equal(r.ok, true);
-  assert.deepEqual(r.lead.fields.map((f) => f[0]), ["Name", "Email", "Phone", "Industry", "Message"]);
+  assert.deepEqual(
+    r.lead.fields.map((f) => f[0]),
+    ["Name", "Email", "Phone", "Industry", "Message"]
+  );
   assert.equal(r.lead.page, good.page);
 });
 
 test("home quote and growth audit forms pass, arrays are joined", () => {
-  const audit = parseLead({ ...good, form: "contact-audit", business: "Acme", teamSize: "2-10", areas: ["lead-follow-up", "reporting"] });
+  const audit = parseLead({
+    ...good,
+    form: "contact-audit",
+    business: "Acme",
+    teamSize: "2-10",
+    areas: ["lead-follow-up", "reporting"],
+  });
   assert.equal(audit.ok, true);
-  assert.deepEqual(audit.lead.fields.slice(0, 4).map((f) => f[0]), ["Name", "Business", "Email", "Phone"]);
-  assert.ok(audit.lead.fields.some(([k, v]) => k === "Time lost on" && v === "lead-follow-up, reporting"));
-  assert.equal(parseLead({ ...good, form: "home-quote", goal: "Website" }).ok, true);
+  assert.deepEqual(
+    audit.lead.fields.slice(0, 4).map((f) => f[0]),
+    ["Name", "Business", "Email", "Phone"]
+  );
+  assert.ok(
+    audit.lead.fields.some(
+      ([k, v]) => k === "Time lost on" && v === "lead-follow-up, reporting"
+    )
+  );
+  assert.equal(
+    parseLead({ ...good, form: "home-quote", goal: "Website" }).ok,
+    true
+  );
 });
 
 test("bad inputs are refused with a clear message", () => {
@@ -55,11 +76,20 @@ test("bad inputs are refused with a clear message", () => {
     [{ ...good, name: "12345" }, "Please enter a valid name."],
     [{ ...good, email: "" }, "Please enter a valid email address."],
     [{ ...good, email: "jane@example" }, "Please enter a valid email address."],
-    [{ ...good, email: "jane@ex ample.com" }, "Please enter a valid email address."],
-    [{ ...good, email: "a@b.com\r\nBcc: victim@x.com" }, "Please enter a valid email address."],
+    [
+      { ...good, email: "jane@ex ample.com" },
+      "Please enter a valid email address.",
+    ],
+    [
+      { ...good, email: "a@b.com\r\nBcc: victim@x.com" },
+      "Please enter a valid email address.",
+    ],
     [{ ...good, phone: "416-CALL-NOW" }, "Please enter a valid phone number."],
     [{ ...good, phone: "12345" }, "Please enter a valid phone number."],
-    [{ ...good, phone: "1234567890123456" }, "Please enter a valid phone number."],
+    [
+      { ...good, phone: "1234567890123456" },
+      "Please enter a valid phone number.",
+    ],
   ];
   for (const [input, msg] of cases) {
     const r = parseLead(input);
@@ -83,10 +113,26 @@ test("honeypot filled: reported as silent so nothing is sent", () => {
 });
 
 test("internal and odd keys never reach the email", () => {
-  const r = parseLead({ ...good, _subject: "x", _template: "table", idempotencyKey: "k", countryCode: "CA", "bad key": "x", "<img>": "x" });
+  const r = parseLead({
+    ...good,
+    _subject: "x",
+    _template: "table",
+    idempotencyKey: "k",
+    countryCode: "CA",
+    "bad key": "x",
+    "<img>": "x",
+  });
   assert.equal(r.ok, true);
   const keys = r.lead.fields.map((f) => f[0]);
-  for (const k of ["Subject", "Template", "Idempotency key", "Country code", "Bad key", "<img>"]) assert.ok(!keys.includes(k), k);
+  for (const k of [
+    "Subject",
+    "Template",
+    "Idempotency key",
+    "Country code",
+    "Bad key",
+    "<img>",
+  ])
+    assert.ok(!keys.includes(k), k);
 });
 
 test("too many fields refused, long values capped", () => {
@@ -104,39 +150,67 @@ test("control characters removed, newlines kept", () => {
 });
 
 test("page must be an http(s) URL", () => {
-  assert.equal(parseLead({ ...good, page: "javascript:alert(1)" }).lead.page, "");
+  assert.equal(
+    parseLead({ ...good, page: "javascript:alert(1)" }).lead.page,
+    ""
+  );
 });
 
-test("email: HTML escaped, subject is one line, reply goes to the visitor", () => {
-  const r = parseLead({ ...good, name: "Jane <b>Doe</b>\nBcc: x@y.com", message: "<script>alert(1)</script> & \"q\"" });
-  assert.equal(r.ok, true);
-  const e = buildEmail(r.lead, { at: new Date("2026-12-12T19:05:00Z") });
-  assert.ok(!/[\r\n]/.test(e.subject));
-  assert.equal(e.subject, "Quote request (home page): Jane <b>Doe</b> Bcc: x@y.com");
-  assert.ok(!e.html.includes("<script>"));
-  assert.ok(e.html.includes("&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;q&quot;"));
-  assert.ok(!e.html.includes("<b>Doe"));
-  assert.deepEqual(e.replyTo, { name: "Jane <b>Doe</b> Bcc: x@y.com", address: "jane@example.com" });
-  assert.ok(e.text.includes("Received: Dec 12, 2026, 2:05 p.m. (Toronto)"), e.text);
-  assert.ok(e.text.includes("Form: quote-bar-home"));
+test("quote bar lead becomes the previous site's exact Eazotel request", () => {
+  const r = parseLead(good);
+  assert.deepEqual(toEazotel(r.lead), {
+    Domain: "oneshotmarketing",
+    Name: "Jane Doe",
+    email: "jane@example.com",
+    Contact: "+1 4165550123",
+    Description: "Industry Name: Insurance, Message: Need SEO help",
+  });
 });
 
-test("form titles", () => {
-  assert.equal(formTitle("home-quote"), "Homepage quote request");
-  assert.equal(formTitle("contact-audit"), "Free Growth Audit request");
-  assert.equal(formTitle("quote-bar-social-media-marketing"), "Quote request (social media marketing page)");
+test("audit and homepage forms carry their extra answers in Description", () => {
+  const audit = parseLead({ ...good, form: "contact-audit", industry: "", message: "", business: "Acme", teamSize: "2-10", areas: ["lead-follow-up", "reporting"] });
+  assert.equal(toEazotel(audit.lead).Description, "Free Growth Audit request, Business: Acme, Team size: 2-10, Time lost on: lead-follow-up, reporting");
+  const home = parseLead({ ...good, form: "home-quote", industry: "", business: "Acme", goal: "Website", message: "Soon" });
+  assert.equal(toEazotel(home.lead).Description, "Homepage quote request, Business: Acme, Needs: Website, Message: Soon");
+  assert.equal(leadDescription("quote-bar-seo", {}), "Industry Name: , Message: ");
 });
 
-test("escapeHtml covers all five characters", () => {
-  assert.equal(escapeHtml(`<>&"'`), "&lt;&gt;&amp;&quot;&#39;");
+test("phone formatted like the previous site", () => {
+  assert.equal(leadPhone("+1 4165550123"), "+1 4165550123");
+  assert.equal(leadPhone("+91 98765 43210"), "+91 9876543210");
+  assert.equal(leadPhone("416-555-0123"), "+1 4165550123");
+  assert.equal(leadPhone("1 (416) 555-0123"), "+1 4165550123");
+  assert.equal(leadPhone(""), "");
+});
+
+test("names and messages pass through untouched apart from control characters", () => {
+  const r = parseLead({ ...good, name: "Zoë O'Brien <b>", message: "Line 1\r\nLine 2\u0000" });
+  const e = toEazotel(r.lead);
+  assert.equal(e.Name, "Zoë O'Brien <b>");
+  assert.equal(e.Description, "Industry Name: Insurance, Message: Line 1\nLine 2");
 });
 
 test("same-origin check", () => {
   assert.equal(sameOrigin(null, "oneshotmarketing.ca"), true);
-  assert.equal(sameOrigin("https://oneshotmarketing.ca", "oneshotmarketing.ca"), true);
-  assert.equal(sameOrigin("https://ONESHOTMARKETING.ca", "oneshotmarketing.ca"), true);
-  assert.equal(sameOrigin("https://evil.example", "oneshotmarketing.ca"), false);
-  assert.equal(sameOrigin("https://oneshotmarketing.ca.evil.example", "oneshotmarketing.ca"), false);
+  assert.equal(
+    sameOrigin("https://oneshotmarketing.ca", "oneshotmarketing.ca"),
+    true
+  );
+  assert.equal(
+    sameOrigin("https://ONESHOTMARKETING.ca", "oneshotmarketing.ca"),
+    true
+  );
+  assert.equal(
+    sameOrigin("https://evil.example", "oneshotmarketing.ca"),
+    false
+  );
+  assert.equal(
+    sameOrigin(
+      "https://oneshotmarketing.ca.evil.example",
+      "oneshotmarketing.ca"
+    ),
+    false
+  );
   assert.equal(sameOrigin("null", "oneshotmarketing.ca"), false);
   assert.equal(sameOrigin("https://oneshotmarketing.ca", null), false);
 });
@@ -152,6 +226,9 @@ test("rate limiter: 8 per window per address, then resets", () => {
 test("client IP from Vercel headers", () => {
   const h = (o) => ({ get: (k) => o[k] ?? null });
   assert.equal(clientIp(h({ "x-real-ip": "1.2.3.4" })), "1.2.3.4");
-  assert.equal(clientIp(h({ "x-forwarded-for": "5.6.7.8, 10.0.0.1" })), "5.6.7.8");
+  assert.equal(
+    clientIp(h({ "x-forwarded-for": "5.6.7.8, 10.0.0.1" })),
+    "5.6.7.8"
+  );
   assert.equal(clientIp(h({})), "unknown");
 });

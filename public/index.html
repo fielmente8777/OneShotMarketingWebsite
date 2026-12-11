@@ -6631,11 +6631,12 @@ html:not(.sv-js) [data-page="contact"] .ct-copy{display:none}
   if ($('filters')) makeGallery($('filters'), $('workGrid'), 'h2', 0);
   /* ================= Site-wide: lead endpoint, analytics consent, business details ================= */
 
-  /* Every form (quote bars, homepage quote form, Free Growth Audit form) posts to this site's own /api/lead route.
-     That route emails info@oneshotmarketing.ca through the agency's own Google Workspace account. No outside form service.
-     If the route answers anything but { ok: true }, the visitor sees an error with the phone number, never a false "sent".
+  /* Every form (quote bars, homepage quote form, Free Growth Audit form) sends its lead to Eazotel's contact system,
+     the same way the previous site did: POST JSON { Domain, Name, email, Contact, Description }, success when Status is true.
+     If Eazotel answers anything else, the visitor sees an error with the phone number, never a false "sent".
      If the endpoint is ever emptied, forms fall back to opening a pre-filled email draft and say so. */
-  const FORM_ENDPOINT = '/api/lead';
+  const FORM_ENDPOINT = 'https://nexon.eazotel.com/eazotel/addcontacts';
+  const LEAD_DOMAIN = 'oneshotmarketing';
 
   /* Analytics: Google Tag Manager loads only after the visitor accepts cookies (PIPEDA and Quebec Law 25 friendly).
      GA4 (G-96F5G7J5CW) is configured inside this container. Leads push a 'generate_lead' event to the dataLayer. */
@@ -6654,21 +6655,40 @@ html:not(.sv-js) [data-page="contact"] .ct-copy{display:none}
              email: 'Your email app opened with your audit request filled in. Press send to finish, or call us at (438) 855-4446.' }
   };
 
-  /* Returns 'sent', 'email' or 'error'. Never reports success unless the endpoint answered OK. */
+  /* Phone in the format the previous site sent: "+1 4165551234". */
+  function leadPhone(p) {
+    const s = String(p || '').trim();
+    if (!s) return '';
+    const m = s.match(/^\+(\d{1,4})[\s-]*(.*)$/);
+    if (m) return '+' + m[1] + ' ' + m[2].replace(/\D/g, '');
+    const d = s.replace(/\D/g, '');
+    return d.length === 11 && d[0] === '1' ? '+1 ' + d.slice(1) : '+1 ' + d;
+  }
+
+  /* Description text Eazotel stores with the lead. Quote bars use the previous site's exact wording. */
+  const LEAD_TITLE = { 'home-quote': 'Homepage quote request', 'contact-audit': 'Free Growth Audit request' };
+  const LEAD_LABEL = [['business', 'Business'], ['goal', 'Needs'], ['teamSize', 'Team size'], ['areas', 'Time lost on'], ['industry', 'Industry Name'], ['message', 'Message']];
+  function leadDescription(formName, d) {
+    const val = k => String(Array.isArray(d[k]) ? d[k].join(', ') : (d[k] || '')).trim();
+    if (formName.indexOf('quote-bar-') === 0) return 'Industry Name: ' + val('industry') + ', Message: ' + val('message');
+    const parts = [LEAD_TITLE[formName] || 'Website enquiry'];
+    LEAD_LABEL.forEach(([k, label]) => { if (val(k)) parts.push(label + ': ' + val(k)); });
+    return parts.join(', ');
+  }
+
+  /* Returns 'sent', 'email' or 'error'. Never reports success unless the endpoint answered Status true. */
   async function sendLead(formName, data, lines) {
-    const payload = Object.assign({ form: formName, page: location.href }, data);
-    delete payload.website; delete payload.idempotencyKey;
-    Object.keys(payload).forEach(k => { if (Array.isArray(payload[k])) payload[k] = payload[k].join(', '); });
     if (!FORM_ENDPOINT) {
       location.href = 'mailto:info@oneshotmarketing.ca?subject=' + encodeURIComponent('Free Growth Audit request: ' + (data.business || data.name)) + '&body=' + encodeURIComponent(lines.join('\n'));
       track('lead_email_draft', { form_name: formName });
       return 'email';
     }
+    const payload = { Domain: LEAD_DOMAIN, Name: String(data.name || '').trim(), email: String(data.email || '').trim(), Contact: leadPhone(data.phone), Description: leadDescription(formName, data) };
     try {
-      const res = await fetch(FORM_ENDPOINT, { method:'POST', headers:{ 'Content-Type':'application/json', 'Accept':'application/json' }, body: JSON.stringify(payload) });
+      const res = await fetch(FORM_ENDPOINT, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(payload) });
       const out = await res.json().catch(() => ({}));
-      if (!res.ok || out.ok !== true) {
-        if (out.error) console.warn('Lead not delivered:', out.error);
+      if (!res.ok || !out.Status) {
+        console.warn('Lead not delivered:', res.status, out.Message || out.message || '');
         throw new Error(res.status);
       }
       track('generate_lead', { form_name: formName });

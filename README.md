@@ -6,35 +6,26 @@ The live site for oneshotmarketing.ca, hosted on Vercel.
 
 - `public/index.html` is the whole website, one page. Pages switch with `#/` links (for example `/#/about`).
   It is generated from the design source and copied in as a finished build, so edit the source, not this file.
-- `src/app/api/lead/route.ts` is the only server code. Every form on the site posts to `/api/lead`.
-- `src/lib/lead.ts` checks each submission and builds the email.
+- `src/app/api/lead/route.ts` is the only server code. It is the backup path for forms sent without JavaScript.
+- `src/lib/lead.ts` checks those submissions and turns them into the Eazotel request.
 - `next.config.ts` serves `public/index.html` at `/`, redirects the old site's URLs to the new pages,
   and sets security headers.
 
 ## Where form leads go
 
 Every form (the quote bar in each page hero, the one above the footer, the homepage quote form and the
-Free Growth Audit form) emails **info@oneshotmarketing.ca** directly:
+Free Growth Audit form) sends its lead to Eazotel's contact system, the same way the previous site did:
 
-visitor's browser → oneshotmarketing.ca/api/lead (Vercel, this repo) → Google Workspace (smtp.gmail.com, signed in as info@) → info@ inbox
+- Endpoint: `https://nexon.eazotel.com/eazotel/addcontacts`
+- Body: `{ Domain: "oneshotmarketing", Name, email, Contact: "+1 4165551234", Description }`
+- Quote bars send `Description: "Industry Name: <industry>, Message: <message>"`, as before.
+  The homepage quote and Free Growth Audit forms send their extra answers in Description, starting with the form's name.
+- Success means Eazotel answers with `Status` true. Anything else shows the visitor an error with the phone
+  number, never a false thank-you.
 
-No outside form service is involved. The recipient is fixed in `src/lib/lead.ts` (`LEAD_TO`) and cannot be
-changed by a visitor. Reply to a lead email and it goes to the visitor (Reply-To is set to their address).
-
-## One-time setup (required, or every form shows an error)
-
-1. Sign in to Google as **info@oneshotmarketing.ca**.
-2. Turn on 2-Step Verification for that account if it is not on already.
-3. Go to https://myaccount.google.com/apppasswords, create an app password named "Website", copy the 16 letters.
-   If the page says app passwords are not available, a Google Workspace admin must allow them:
-   Admin console, Security, Authentication, 2-Step Verification, and the account must have it turned on.
-4. In Vercel: Project, Settings, Environment Variables. Add, for Production and Preview:
-   - `SMTP_USER` = `info@oneshotmarketing.ca`
-   - `SMTP_PASS` = the 16-letter app password (no spaces)
-5. Redeploy. Send one test from the site and check the info@ inbox.
-
-Until `SMTP_PASS` is set, `/api/lead` answers 503 and the visitor sees "We could not send your request"
-with the phone number. It never shows a false thank-you.
+With JavaScript (almost every visitor) the browser posts straight to Eazotel. Without JavaScript the form posts to
+`/api/lead`, which checks it and sends the same request to Eazotel, then redirects to `/thank-you`.
+No setup or environment variables are needed.
 
 ## Protections on /api/lead
 
@@ -42,8 +33,6 @@ with the phone number. It never shows a false thank-you.
 - Hidden honeypot field: bots that fill it get a normal reply and nothing is sent.
 - Field checks match the browser's: name, email, phone format, known form names only.
 - Size limits: 20 KB per request, 2000 characters per field, 25 fields.
-- Line breaks are stripped from the subject and sender name, so no extra recipients can be added.
-- All values are escaped in the HTML email.
 - Rate limit: 8 leads per 10 minutes per visitor address, per server instance.
 
 ## Commands
@@ -55,5 +44,6 @@ npm run build
 npm start         # http://localhost:3000
 ```
 
-Local testing without sending real mail: copy `.env.example` to `.env.local` and point
-`SMTP_HOST`/`SMTP_PORT` at a local test mail server.
+Local testing without sending real leads: set `LEAD_ENDPOINT` to a local test server
+(for example `LEAD_ENDPOINT=http://127.0.0.1:9000/eazotel/addcontacts npm start`). The browser forms always post to
+the real Eazotel endpoint, so block it in your test browser.

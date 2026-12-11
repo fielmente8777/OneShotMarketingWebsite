@@ -26,26 +26,37 @@ export const dynamic = "force-dynamic";
 
 const limiter = new RateLimiter(8, 10 * 60 * 1000);
 
-function respond(req: Request, status: number, body: { ok: boolean; error?: string }) {
+function respond(
+  req: Request,
+  status: number,
+  body: { ok: boolean; error?: string }
+) {
   const type = req.headers.get("content-type") || "";
-  const fromPlainForm = type.includes("application/x-www-form-urlencoded") || type.includes("multipart/form-data");
+  const fromPlainForm =
+    type.includes("application/x-www-form-urlencoded") ||
+    type.includes("multipart/form-data");
   if (fromPlainForm) {
     const target = new URL(body.ok ? "/thank-you" : "/send-error", req.url);
     return Response.redirect(target, 303);
   }
-  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+  return Response.json(body, {
+    status,
+    headers: { "Cache-Control": "no-store" },
+  });
 }
 
 async function readBody(req: Request): Promise<unknown> {
   const type = req.headers.get("content-type") || "";
   const text = await req.text();
-  if (Buffer.byteLength(text) > MAX_BODY_BYTES) throw new RangeError("too large");
+  if (Buffer.byteLength(text) > MAX_BODY_BYTES)
+    throw new RangeError("too large");
   if (type.includes("application/json")) return JSON.parse(text);
   if (type.includes("application/x-www-form-urlencoded")) {
     const out: Record<string, string | string[]> = {};
     for (const [k, v] of new URLSearchParams(text)) {
       const prev = out[k];
-      out[k] = prev === undefined ? v : Array.isArray(prev) ? [...prev, v] : [prev, v];
+      out[k] =
+        prev === undefined ? v : Array.isArray(prev) ? [...prev, v] : [prev, v];
     }
     return out;
   }
@@ -54,20 +65,26 @@ async function readBody(req: Request): Promise<unknown> {
 
 export async function POST(req: Request) {
   const declared = Number(req.headers.get("content-length") || 0);
-  if (declared > MAX_BODY_BYTES) return respond(req, 413, { ok: false, error: "Request too large." });
+  if (declared > MAX_BODY_BYTES)
+    return respond(req, 413, { ok: false, error: "Request too large." });
 
   const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
-  if (!sameOrigin(req.headers.get("origin"), host)) return respond(req, 403, { ok: false, error: "Not allowed." });
+  if (!sameOrigin(req.headers.get("origin"), host))
+    return respond(req, 403, { ok: false, error: "Not allowed." });
 
   if (!limiter.allow(clientIp(req.headers))) {
-    return respond(req, 429, { ok: false, error: "Too many requests. Please call us at (438) 855-4446." });
+    return respond(req, 429, {
+      ok: false,
+      error: "Too many requests. Please call us at (438) 855-4446.",
+    });
   }
 
   let input: unknown;
   try {
     input = await readBody(req);
   } catch (err) {
-    const status = err instanceof RangeError ? 413 : err instanceof TypeError ? 415 : 400;
+    const status =
+      err instanceof RangeError ? 413 : err instanceof TypeError ? 415 : 400;
     return respond(req, status, { ok: false, error: "Invalid request." });
   }
 
@@ -81,7 +98,11 @@ export async function POST(req: Request) {
   try {
     const res = await fetch(process.env.LEAD_ENDPOINT || EAZOTEL_ENDPOINT, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Origin: site, Referer: `${site}/` },
+      headers: {
+        "Content-Type": "application/json",
+        Origin: site,
+        Referer: `${site}/`,
+      },
       body: JSON.stringify(toEazotel(parsed.lead)),
       signal: AbortSignal.timeout(15_000),
       cache: "no-store",
@@ -89,16 +110,28 @@ export async function POST(req: Request) {
     const out = (await res.json().catch(() => ({}))) as { Status?: unknown };
     if (!res.ok || !out.Status) {
       console.error("[lead] Eazotel did not accept the lead:", res.status);
-      return respond(req, 502, { ok: false, error: "We could not send your request." });
+      return respond(req, 502, {
+        ok: false,
+        error: "We could not send your request.",
+      });
     }
   } catch (err) {
-    console.error("[lead] Eazotel request failed:", err instanceof Error ? err.message : err);
-    return respond(req, 502, { ok: false, error: "We could not send your request." });
+    console.error(
+      "[lead] Eazotel request failed:",
+      err instanceof Error ? err.message : err
+    );
+    return respond(req, 502, {
+      ok: false,
+      error: "We could not send your request.",
+    });
   }
 
   return respond(req, 200, { ok: true });
 }
 
 export function GET() {
-  return Response.json({ ok: false, error: "Use POST." }, { status: 405, headers: { Allow: "POST" } });
+  return Response.json(
+    { ok: false, error: "Use POST." },
+    { status: 405, headers: { Allow: "POST" } }
+  );
 }

@@ -804,8 +804,10 @@ ol.workflow-track{list-style:none;margin:0;padding:0}
 .hx-ok[hidden]{display:none}
 .hx-ok p{color:var(--ink-soft);max-width:36ch}
 
-/* Floating contact: bottom right, hidden over the hero and the quote form on the homepage */
-.float{left:auto;right:20px;bottom:20px}
+/* Floating contact: bottom left, as on the previous site (the chatbot sits bottom right); hidden over the hero and the quote form on the homepage */
+.float{left:20px;right:auto;bottom:20px}
+/* Chatbot stays out of the way while the cookie banner is open */
+body.has-consent #chatbot-iframe{visibility:hidden!important}
 
 /* Motion */
 [data-page=home] .reveal{transition:opacity .6s var(--ease-out),transform .6s var(--ease-out)}
@@ -874,7 +876,7 @@ ol.workflow-track{list-style:none;margin:0;padding:0}
   .hx-cta{padding:72px 0}
   .hx-form-card{padding:26px 18px}
   .hx-fields{grid-template-columns:1fr}
-  .float{right:14px;bottom:14px}
+  .float{left:14px;right:auto;bottom:14px}
 }
 @media (prefers-reduced-motion:reduce){
   .bot-log{scroll-behavior:auto}
@@ -6330,7 +6332,7 @@ html:not(.sv-js) [data-page="contact"] .ct-copy{display:none}
 <p>One Shot Marketing is a marketing and business automation agency based at 3064 Hurontario St, Mississauga, Ontario. We follow Canada’s Personal Information Protection and Electronic Documents Act (PIPEDA). Questions about this policy go to <a href="mailto:info@oneshotmarketing.ca">info@oneshotmarketing.ca</a> or (438) 855-4446.</p>
 <h2>What we collect</h2>
 <ul>
-<li>Details you type into our forms: your name, business name, email address, phone number, and anything you tell us about your business and what you need.</li>
+<li>Details you type into our forms or our website chat: your name, business name, email address, phone number, and anything you tell us about your business and what you need.</li>
 <li>Messages you send us by email, phone or WhatsApp.</li>
 <li>If you accept analytics cookies: how you use this website, such as pages visited and buttons clicked, collected through Google Tag Manager and Google Analytics.</li>
 </ul>
@@ -6342,7 +6344,7 @@ html:not(.sv-js) [data-page="contact"] .ct-copy{display:none}
 </ul>
 <p>We do not sell your personal information. We do not add you to a mailing list unless you ask us to.</p>
 <h2>Who we share it with</h2>
-<p>We use service providers to host this website, receive form submissions, send email and run analytics. They handle your information only to provide those services to us. Some of these providers may store data outside Canada, where local laws may apply.</p>
+<p>We use service providers to host this website, receive form submissions and chat messages, send email and run analytics. They handle your information only to provide those services to us. Some of these providers may store data outside Canada, where local laws may apply.</p>
 <h2>Cookies and analytics</h2>
 <p>Analytics tools load only after you choose Accept in the cookie notice. If you choose Decline, no analytics cookies are set. You can change your choice at any time with the Cookie settings link at the bottom of every page.</p>
 <h2>How long we keep it</h2>
@@ -6699,6 +6701,25 @@ html:not(.sv-js) [data-page="contact"] .ct-copy{display:none}
     }
   }
 
+  /* ---------- Chatbot: Eazbot, the same chat the previous site ran (Eazotel). ----------
+     Its launcher sits bottom right and covers everything, so it loads only once the cookie banner is answered
+     (either choice), and hides while the banner is reopened. The widget sets no cookies. */
+  const EAZBOT_CONFIG = { ndid: 'bd1e4e81-ef82-4a31-99df-5bbf65ecd9da', hid: '85272375' };
+  const EAZBOT_SRC = 'https://cb-script.dyq28lyxrazm2.amplifyapp.com/widget/lead-chatbot.js';
+  let botLoaded = false;
+  function loadChatbot() {
+    if (botLoaded || !EAZBOT_SRC) return;
+    botLoaded = true;
+    window.eazbotConfig = Object.assign({}, EAZBOT_CONFIG);
+    const s = document.createElement('script');
+    s.async = true; s.src = EAZBOT_SRC; s.id = 'eazbotScript';
+    document.body.appendChild(s);
+  }
+  function chatbotWhenReady() {
+    const go = () => setTimeout(loadChatbot, 800);
+    if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
+  }
+
   /* ---------- Cookie consent (nothing loads before a choice) ---------- */
   const CONSENT_KEY = 'osm-consent';
   const getConsent = () => { try { return localStorage.getItem(CONSENT_KEY); } catch (e) { return null; } };
@@ -6714,14 +6735,15 @@ html:not(.sv-js) [data-page="contact"] .ct-copy{display:none}
   }
   const banner = $('consent');
   function showBanner(show) { if (!banner) return; banner.hidden = !show; document.body.classList.toggle('has-consent', show); }
-  function choose(v) { setConsent(v); showBanner(false); if (v === 'accepted') loadGtm(); }
+  function choose(v) { setConsent(v); showBanner(false); if (v === 'accepted') loadGtm(); chatbotWhenReady(); }
   if (banner) {
     $('consentAccept').addEventListener('click', () => choose('accepted'));
     $('consentDecline').addEventListener('click', () => choose('declined'));
     document.querySelectorAll('[data-cookie-settings]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); showBanner(true); $('consentAccept').focus(); }));
     const c = getConsent();
     if (c === 'accepted') loadGtm(); else if (!c) showBanner(true);
-  }
+    if (c) chatbotWhenReady();
+  } else chatbotWhenReady();
 
   /* ---------- Business hours ---------- */
   document.querySelectorAll('[data-hours]').forEach(el => { if (BUSINESS_HOURS) { el.textContent = BUSINESS_HOURS; el.hidden = false; } });

@@ -10,13 +10,18 @@
 
 /** Eazotel contact endpoint and site key, the same ones the previous site used. */
 export const EAZOTEL_ENDPOINT = "https://nexon.eazotel.com/eazotel/addcontacts";
+/**
+ * Email alert: the Google Apps Script web app that emails info@ for each lead (lead-alert.gs in the design source).
+ * Empty means off. Keep it the same as LEAD_ALERT_URL in the browser code. LEAD_ALERT_URL in the environment overrides it.
+ */
+export const LEAD_ALERT_URL = "";
 export const EAZOTEL_DOMAIN = "oneshotmarketing";
 
 export const MAX_BODY_BYTES = 20_000;
 const MAX_FIELDS = 25;
 const MAX_VALUE = 2000;
 
-const FORM_RE = /^(home-quote|contact-audit|quote-bar-[a-z][a-z-]{1,39})$/;
+const FORM_RE = /^(home-quote|contact-audit|landing-page|quote-bar-[a-z][a-z-]{1,39})$/;
 const KEY_RE = /^[A-Za-z][A-Za-z0-9_-]{0,39}$/;
 // Same rule the browser uses, so a lead that passes there passes here.
 const EMAIL_RE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[a-z]{2,}$/i;
@@ -41,11 +46,24 @@ const LABELS: Record<string, string> = {
   teamSize: "Team size",
   areas: "Time lost on",
   message: "Message",
+  service: "Service",
+  siteUrl: "Website",
+  utm: "Source",
 };
 
 const FORM_TITLES: Record<string, string> = {
   "home-quote": "Homepage quote request",
   "contact-audit": "Free Growth Audit request",
+  "landing-page": "Landing page: Free Growth Audit request",
+};
+
+/** The landing page form sends a service key. The browser sends the label, so both read the same in Eazotel. */
+const SERVICE_LABELS: Record<string, string> = {
+  website: "Website",
+  automation: "AI Automation",
+  performance: "Performance Marketing",
+  social: "Social Media Marketing",
+  "not-sure": "Not sure yet",
 };
 
 export type Lead = {
@@ -182,13 +200,19 @@ const DESC_LABELS: [string, string][] = [
   ["areas", "Time lost on"],
   ["industry", "Industry Name"],
   ["message", "Message"],
+  ["service", "Service"],
+  ["siteUrl", "Website"],
+  ["utm", "Source"],
 ];
 
 /** Same Description text the browser sends. Quote bars keep the previous site's exact wording. */
 export function leadDescription(form: string, v: Record<string, string>): string {
   if (form.startsWith("quote-bar-")) return `Industry Name: ${v.industry || ""}, Message: ${v.message || ""}`;
   const parts = [FORM_TITLES[form] || "Website enquiry"];
-  for (const [k, l] of DESC_LABELS) if (v[k]) parts.push(`${l}: ${v[k]}`);
+  for (const [k, l] of DESC_LABELS) {
+    if (!v[k]) continue;
+    parts.push(`${l}: ${k === "service" ? SERVICE_LABELS[v[k]] || v[k] : v[k]}`);
+  }
   return parts.join(", ");
 }
 

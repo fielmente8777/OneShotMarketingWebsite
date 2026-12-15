@@ -232,3 +232,19 @@ test("client IP from Vercel headers", () => {
   );
   assert.equal(clientIp(h({})), "unknown");
 });
+
+test("landing page form is accepted and its Description names the service and source", () => {
+  const r = parseLead({ form: "landing-page", name: "Asha Patel", email: "asha@example.ca", phone: "416 555 1234",
+    service: "automation", business: "Patel Dental", siteUrl: "pateldental.ca", utm: "source=facebook; version=automation" });
+  assert.equal(r.ok, true);
+  const p = toEazotel(r.lead);
+  assert.equal(p.Description, "Landing page: Free Growth Audit request, Business: Patel Dental, Service: AI Automation, Website: pateldental.ca, Source: source=facebook; version=automation");
+  assert.equal(p.Contact, "+1 4165551234");
+});
+
+test("landing page lead with an unknown service keeps the raw value, a bad form name is refused", () => {
+  const r = parseLead({ form: "landing-page", name: "Asha Patel", email: "asha@example.ca", service: "seo" });
+  assert.equal(r.ok, true);
+  assert.match(toEazotel(r.lead).Description, /Service: seo/);
+  assert.equal(parseLead({ form: "landing-pages", name: "Asha Patel", email: "asha@example.ca" }).ok, false);
+});

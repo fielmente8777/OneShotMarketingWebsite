@@ -4,12 +4,19 @@ The live site for oneshotmarketing.ca, hosted on Vercel.
 
 ## How it is built
 
-- `public/index.html` is the whole website, one page. Pages switch with `#/` links (for example `/#/about`).
-  It is generated from the design source and copied in as a finished build, so edit the source, not this file.
+- Every page is static HTML in `public/`: the home page is `public/index.html`, every other page is
+  `public/p/<slug>.html` and is served at `/<slug>` (for example `/seo`, `/about`). Styles and scripts are shared in
+  `public/assets/site.css` and `public/assets/site.js`. These files are generated from the design source and copied
+  in as a finished build, so edit the source, not these files.
+- Old `/#/seo` style links still work: a small script in each page sends them to `/seo`.
+- `/get-started` is the landing page for ads. It is kept out of search (noindex, not in the sitemap) and has no main menu.
+  `?service=website`, `automation`, `performance` or `social` switch its headline and preselect the service.
+  `?preview=1` shows the dashed placeholders that still need real details (results, quotes, prices, booking link, FAQ answers).
 - `src/app/api/lead/route.ts` is the only server code. It is the backup path for forms sent without JavaScript.
 - `src/lib/lead.ts` checks those submissions and turns them into the Eazotel request.
-- `next.config.ts` serves `public/index.html` at `/`, redirects the old site's URLs to the new pages,
-  and sets security headers.
+- `src/app/not-found.tsx` is the 404 page.
+- `next.config.ts` serves the page files at their clean addresses, redirects the old site's URLs to the new pages,
+  marks the `/p/` copies noindex and sets security and cache headers.
 
 ## Where form leads go
 
@@ -26,6 +33,16 @@ Free Growth Audit form) sends its lead to Eazotel's contact system, the same way
 With JavaScript (almost every visitor) the browser posts straight to Eazotel. Without JavaScript the form posts to
 `/api/lead`, which checks it and sends the same request to Eazotel, then redirects to `/thank-you`.
 No setup or environment variables are needed.
+
+Landing page leads start their Description with "Landing page: Free Growth Audit request" and add the service,
+business, website and the ad source (utm values and the page version), so you can see which ad brought each lead.
+
+## Email alert for each lead
+
+Eazotel stores leads but does not email them. `docs/lead-alert.gs` is a Google Apps Script that emails
+info@oneshotmarketing.ca for every lead, with Reply-To set to the lead. Setup steps are at the top of that file.
+Once it is deployed, put its Web app URL in `LEAD_ALERT_URL` in the browser code (design source `site.js`) and in
+`src/lib/lead.ts`, then rebuild. Empty means off. A failed alert never affects the lead or the visitor.
 
 ## Protections on /api/lead
 

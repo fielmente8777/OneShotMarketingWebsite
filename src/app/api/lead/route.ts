@@ -1,5 +1,6 @@
 import {
   EAZOTEL_ENDPOINT,
+  LEAD_ALERT_URL,
   MAX_BODY_BYTES,
   RateLimiter,
   clientIp,
@@ -124,6 +125,30 @@ export async function POST(req: Request) {
       ok: false,
       error: "We could not send your request.",
     });
+  }
+
+  // Email alert to info@. Never blocks or fails the lead: Eazotel already has it.
+  const alertUrl = process.env.LEAD_ALERT_URL || LEAD_ALERT_URL;
+  if (alertUrl) {
+    try {
+      await fetch(alertUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({
+          t: "osm-lead-v1",
+          form: parsed.lead.form,
+          page: parsed.lead.page,
+          ...toEazotel(parsed.lead),
+        }),
+        signal: AbortSignal.timeout(5_000),
+        cache: "no-store",
+      });
+    } catch (err) {
+      console.error(
+        "[lead] alert email request failed:",
+        err instanceof Error ? err.message : err
+      );
+    }
   }
 
   return respond(req, 200, { ok: true });

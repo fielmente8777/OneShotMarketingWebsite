@@ -26,8 +26,8 @@ function doPost(e) {
     const d = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (d.t !== TOKEN) return reply_('ignored');
     const clip = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B-\u001F]/g, '').trim().slice(0, max);
-    const name = clip(d.Name, 100), email = clip(d.email, 254), phone = clip(d.Contact, 30);
-    const details = clip(d.Description, 3000), form = clip(d.form, 60), page = clip(d.page, 300);
+    const name = clip(d.Name || d.name, 100), email = clip(d.email, 254), phone = clip(d.Contact || d.phone, 30);
+    const details = clip(d.Description || d.message, 3000), form = clip(d.form, 60), page = clip(d.page, 300);
     if (name.length < 2 || !/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[a-z]{2,}$/i.test(email)) return reply_('bad');
 
     const cache = CacheService.getScriptCache();

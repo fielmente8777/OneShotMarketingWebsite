@@ -49,6 +49,7 @@ const LABELS: Record<string, string> = {
   service: "Service",
   siteUrl: "Website",
   utm: "Source",
+  place: "Page",
 };
 
 const FORM_TITLES: Record<string, string> = {
@@ -203,11 +204,13 @@ const DESC_LABELS: [string, string][] = [
   ["service", "Service"],
   ["siteUrl", "Website"],
   ["utm", "Source"],
+  ["place", "Page"],
 ];
 
 /** Same Description text the browser sends. Quote bars keep the previous site's exact wording. */
 export function leadDescription(form: string, v: Record<string, string>): string {
-  if (form.startsWith("quote-bar-")) return `Industry Name: ${v.industry || ""}, Message: ${v.message || ""}`;
+  if (form.startsWith("quote-bar-"))
+    return `Industry Name: ${v.industry || ""}, Message: ${v.message || ""}${v.place ? `, Page: ${v.place}` : ""}`;
   const parts = [FORM_TITLES[form] || "Website enquiry"];
   for (const [k, l] of DESC_LABELS) {
     if (!v[k]) continue;

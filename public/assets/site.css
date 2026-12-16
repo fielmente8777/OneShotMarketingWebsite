@@ -4287,22 +4287,28 @@ body.has-consent .lp-sticky{display:none}
 @media (max-width:640px){.lp-cs-grid{grid-template-columns:1fr}.lp-sites{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.lp-site-txt{padding:10px}.lp-site-txt em{display:none}.lp-also b{font-size:28px}}
 @media (prefers-reduced-motion:reduce){.lp-site a{transition:none}.lp-site a:hover{transform:none}}
 
-/* Client videos: a sideways slider of Instagram's own players */
-#lpSocial .wrap{position:relative}
-.lp-vids{list-style:none;margin:8px 0 0;padding:4px 2px 14px;display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain}
-.lp-vids:focus-visible{outline:2px solid var(--navy);outline-offset:4px}
-.lp-vid{flex:0 0 328px;scroll-snap-align:start;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.lp-vid iframe{display:block;width:100%;min-width:326px;border:0;background:#fff}
-.lp-vids-nav{display:flex;gap:8px;justify-content:flex-end;margin-top:-6px}
-.lp-vids-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--navy);font-size:20px;cursor:pointer}
-.lp-vids-btn:hover{background:var(--off)}
-.lp-vids-btn:disabled{opacity:.35;cursor:default}
-@media (max-width:600px){.lp-vid{flex-basis:calc(100vw - 48px)}.lp-vid iframe{min-width:0}}
-@media (prefers-reduced-motion:reduce){.lp-vids{scroll-behavior:auto}}
-.lp-ban-h{margin:4px 0 12px;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-text)}
-.lp-bans{list-style:none;margin:0 0 28px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.lp-bans img{display:block;width:100%;height:auto;border-radius:12px;background:#0c0f14}
-@media (max-width:700px){.lp-bans{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:6px}.lp-bans li{flex:0 0 86%;scroll-snap-align:start}}
+/* Client reel cards: profile header over a 9:16 reel, sizes scale with each card (container units) */
+.lp-reels .rl-head{display:flex;justify-content:space-between;align-items:flex-end;gap:22px;flex-wrap:wrap;margin-bottom:32px}
+.lp-reels .rl-head h2{margin-bottom:0}
+.rl-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.rl-card{border-radius:17px;background:#0b1016;overflow:hidden;box-shadow:0 7px 16px #0c233411;container-type:inline-size}
+.rl-profile{display:block;color:#fff;padding:6cqw 5cqw;line-height:1;text-decoration:none}
+.rl-user{display:flex;align-items:center;gap:2cqw;font-weight:700;font-size:5.1cqw;letter-spacing:-.02em;margin-bottom:4cqw;overflow-wrap:anywhere}
+.rl-tick{width:5cqw;height:5cqw;flex:none}
+.rl-go{margin-left:auto;color:#acbccc;display:flex}
+.rl-arrow{width:1em;height:1em;vertical-align:middle;flex:none}
+.rl-stats{display:flex;align-items:center;justify-content:space-between;text-align:center;font-size:4cqw;color:#c4cad0}
+.rl-stats b{display:block;font-size:5.2cqw;color:#fff;margin-bottom:1cqw}
+.rl-avatar{width:19cqw;height:19cqw;border-radius:50%;object-fit:cover;flex:none}
+.rl-profile:hover .rl-user{text-decoration:underline}
+.rl-film{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;background:#000}
+.rl-still{position:relative;overflow:hidden;color:#fff;text-decoration:none}
+.rl-still img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rl-still:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 65%,#07111cee)}
+.rl-still span{position:absolute;bottom:6%;left:7%;right:7%;z-index:1;font-weight:700;font-size:5cqw}
+.rl-card a:focus-visible{outline:3px solid var(--gold,#ffa900);outline-offset:-4px}
+@media (max-width:960px){.rl-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.rl-row{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:15px}.rl-card{flex:0 0 89%;scroll-snap-align:start}.lp-reels .rl-head{margin-bottom:22px}}
 
 /* ================= City, industry and hub pages (places.py) ================= */
 .pl-hero{background:linear-gradient(160deg,var(--navy-deep) 0%,var(--navy) 65%,#1F4D78 100%);color:#fff;padding:56px 0 40px}

@@ -578,6 +578,7 @@
       root.querySelectorAll('.lp-form-card').forEach(c => io.observe(c));
       addEventListener('scroll', sync, { passive: true });
     }
+
   })();
   /* ---------- v5 homepage ---------- */
   /* Technologies: tabbed stack. Every logo is a local data URI (simple-icons CC0, devicon MIT), so no third-party requests. */

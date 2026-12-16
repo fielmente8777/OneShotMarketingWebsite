@@ -138,7 +138,8 @@ export async function POST(req: Request) {
           t: "osm-lead-v1",
           form: parsed.lead.form,
           page: parsed.lead.page,
-          ...toEazotel(parsed.lead),
+          // The alert script reads these names, whatever Eazotel's field names are.
+          ...(({ name, email, phone, message }) => ({ Name: name, email, Contact: phone, Description: message }))(toEazotel(parsed.lead)),
         }),
         signal: AbortSignal.timeout(5_000),
         cache: "no-store",

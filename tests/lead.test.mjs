@@ -248,3 +248,10 @@ test("landing page lead with an unknown service keeps the raw value, a bad form 
   assert.match(toEazotel(r.lead).message, /Service: seo/);
   assert.equal(parseLead({ form: "landing-pages", name: "Asha Patel", email: "asha@example.ca" }).ok, false);
 });
+
+test("city page quote bar: the city travels with the lead", () => {
+  const r = parseLead({ form: "quote-bar-marketing-agency-toronto", name: "Asha Patel", email: "asha@example.ca", phone: "416 555 1234",
+    industry: "Immigration", message: "Hi", place: "Toronto city page" });
+  assert.equal(r.ok, true);
+  assert.equal(toEazotel(r.lead).message, "Industry Name: Immigration, Message: Hi, Page: Toronto city page");
+});

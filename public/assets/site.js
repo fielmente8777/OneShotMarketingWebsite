@@ -289,10 +289,10 @@
 
   /* Description text Eazotel stores with the lead. Quote bars use the previous site's exact wording. */
   const LEAD_TITLE = { 'home-quote': 'Homepage quote request', 'contact-audit': 'Free Growth Audit request', 'landing-page': 'Landing page: Free Growth Audit request' };
-  const LEAD_LABEL = [['business', 'Business'], ['goal', 'Needs'], ['teamSize', 'Team size'], ['areas', 'Time lost on'], ['industry', 'Industry Name'], ['message', 'Message'], ['service', 'Service'], ['siteUrl', 'Website'], ['utm', 'Source']];
+  const LEAD_LABEL = [['business', 'Business'], ['goal', 'Needs'], ['teamSize', 'Team size'], ['areas', 'Time lost on'], ['industry', 'Industry Name'], ['message', 'Message'], ['service', 'Service'], ['siteUrl', 'Website'], ['utm', 'Source'], ['place', 'Page']];
   function leadDescription(formName, d) {
     const val = k => String(Array.isArray(d[k]) ? d[k].join(', ') : (d[k] || '')).trim();
-    if (formName.indexOf('quote-bar-') === 0) return 'Industry Name: ' + val('industry') + ', Message: ' + val('message');
+    if (formName.indexOf('quote-bar-') === 0) return 'Industry Name: ' + val('industry') + ', Message: ' + val('message') + (val('place') ? ', Page: ' + val('place') : '');
     const parts = [LEAD_TITLE[formName] || 'Website enquiry'];
     LEAD_LABEL.forEach(([k, label]) => { if (val(k)) parts.push(label + ': ' + val(k)); });
     return parts.join(', ');
@@ -316,7 +316,7 @@
       track('generate_lead', { form_name: formName });
       if (LEAD_ALERT_URL) {
         /* Fire and forget. text/plain needs no CORS preflight. A failed alert never affects the visitor. */
-        const alert = JSON.stringify(Object.assign({ t: 'osm-lead-v1', form: formName, page: location.origin + location.pathname }, payload));
+        const alert = JSON.stringify({ t: 'osm-lead-v1', form: formName, page: location.origin + location.pathname, Name: payload.name, email: payload.email, Contact: payload.phone, Description: payload.message });
         try { if (!(navigator.sendBeacon && navigator.sendBeacon(LEAD_ALERT_URL, new Blob([alert], { type: 'text/plain' })))) fetch(LEAD_ALERT_URL, { method: 'POST', mode: 'no-cors', body: alert, keepalive: true }).catch(() => {}); } catch (e) {}
       }
       return 'sent';
@@ -440,6 +440,7 @@
         const o = cc.selectedOptions[0], name = el('name').value.trim();
         const data = { name, email: el('email').value.trim(), phone: '+' + o.value + ' ' + digitsOf(o, el('phone').value),
           industry: el('industry').value, message: el('message').value.trim() };
+        if (f.elements.place && f.elements.place.value) data.place = f.elements.place.value;
         const lines = ['Name: ' + data.name, 'Phone: ' + data.phone, 'Email: ' + data.email, 'Industry: ' + data.industry, 'Message: ' + data.message];
         const res = await sendLead('quote-bar-' + f.dataset.qb, data, lines);
         busy = false; btn.disabled = false; btn.textContent = 'Get a FREE quote!';

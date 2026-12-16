@@ -633,19 +633,18 @@
   ];
   if ($('heroStats')) $('heroStats').innerHTML = STATS.map(s => `<div class="hx-stat"><dt>${esc(s.label)}</dt><dd><span class="count" data-to="${s.to}" data-suffix="${esc(s.suffix)}">${s.to}${esc(s.suffix)}</span></dd></div>`).join('');
 
-  /* Client strip. ok:true shows in the launch view (client has approved being named). Logos come from the results data. */
-  const CLIENT_STRIP = [
-    ['TNC Immigration', true], ['Campus Destination', true], ['Dee’s Touchh', true], ['Rankease', true], ['Dee’s Language Lounge', true],
-    ['Point B Immigration', true], ['IK Bar', true], ['Unnaggi Films', true], ['Dream Beauty', true],
-    ['Destination Gateway Immigration'], ['Duo Dental'], ['Jeera Truly Indian']
-  ];
-  /* Strip-only logos for clients without a results card. bg matches the logo's own background. */
+  /* Client strip. Every business we built a website or ran marketing for, in strip.json. The build swaps in
+     the list and each logo file (taken from the client's own website or supplied by the client). */
+  const STRIP_DATA = [{"n": "TNC Immigration"}, {"n": "Campus Destination"}, {"n": "S2 Mortgage Group", "logo": "/assets/img/client-s2mortgage.webp"}, {"n": "Dee’s Touchh"}, {"n": "Rankease"}, {"n": "Commune One Immigration", "bg": "#213747", "logo": "/assets/img/client-communeoneimmigration.webp"}, {"n": "TDOT Group", "logo": "/assets/img/client-tdotgroup.webp"}, {"n": "Dee’s Language Lounge"}, {"n": "Point B Immigration"}, {"n": "IK Bar"}, {"n": "Vancouver Filmmaker", "bg": "#0a0a0a", "logo": "/assets/img/client-vancouverfilmmaker.webp"}, {"n": "Unnaggi Films"}, {"n": "City South Dental", "logo": "/assets/img/client-citysouth-dental.webp"}, {"n": "Destination Gateway Immigration", "logo": "/assets/img/client-destination-gateway-immg.webp"}, {"n": "Dream Beauty"}, {"n": "Topland Express", "logo": "/assets/img/client-toplandexpress.webp"}, {"n": "Argus Immigration", "logo": "/assets/img/client-argusimmigration.webp"}, {"n": "Care Insurance & Financial", "bg": "#000000", "logo": "/assets/img/client-careinsurance.webp"}, {"n": "Valente Infrastructure", "bg": "#f9f8f4", "logo": "/assets/img/client-valenteinf.webp"}, {"n": "Lone Wolf Bar", "bg": "#000000", "logo": "/assets/img/client-lonewolfbar.webp"}, {"n": "ICC Immigration", "bg": "#000000", "logo": "/assets/img/client-icc-immigration.webp"}, {"n": "Prompt Plumbing", "logo": "/assets/img/client-promptplumbingltd.webp"}, {"n": "Wallmount Masters", "bg": "#0b0b0b", "logo": "/assets/img/client-wallmountmasters.webp"}, {"n": "Panpacific Immigration", "logo": "/assets/img/client-panpacificimmigration.webp"}, {"n": "Azizi Forex Exchange", "bg": "#000000", "logo": "/assets/img/client-azizifx.webp"}, {"n": "Chilli N Chopsticks", "logo": "/assets/img/client-chillichopsticks.webp"}, {"n": "Ultimate HR", "bg": "#ecede7", "logo": "/assets/img/client-theultimatehr.webp"}, {"n": "AICS Immigration", "bg": "#282f3b", "logo": "/assets/img/client-aicsimmigration.webp"}, {"n": "SHG Group", "logo": "/assets/img/client-shggroup.webp"}, {"n": "Revon", "logo": "/assets/img/client-revon.webp"}, {"n": "Karnal Consultancy", "logo": "/assets/img/client-karnal-consultancy.webp"}, {"n": "Marshall Drywall", "logo": "/assets/img/client-marshalldrywall.webp"}, {"n": "TDOT IT Solutions", "logo": "/assets/img/client-tdotitsolutions.webp"}, {"n": "Jeera Truly Indian", "logo": "/assets/img/client-jeeratrulyindian.webp"}, {"n": "Sand2Snow Immigration", "bg": "#000000", "logo": "/assets/img/client-sand2snow-immigration.webp"}, {"n": "JB26 Plumbing & Heating", "bg": "#0a0a0a", "logo": "/assets/img/client-jb26plumbing.webp"}, {"n": "SCRS", "bg": "#2258df", "logo": "/assets/img/client-scrsservices.webp"}, {"n": "Stucco Décor", "logo": "/assets/img/client-stuccodecor.webp"}, {"n": "Anahat Custom Glass & Closets", "logo": "/assets/img/client-anahatbuildingsupply.webp"}, {"n": "Firki Restaurant", "bg": "#0c1824", "logo": "/assets/img/client-firki-restaurant.webp"}, {"n": "Survivors Protective Services", "bg": "#faf9f5", "logo": "/assets/img/client-survivorsprotectiveservices.webp"}, {"n": "Malang", "bg": "#111111", "logo": "/assets/img/client-malangmississauga.webp"}, {"n": "TDOT Civil", "bg": "#000000", "logo": "/assets/img/client-tdotcivil.webp"}, {"n": "Shake and Grill", "logo": "/assets/img/client-shake-and-grill.webp"}, {"n": "Duo Dental"}, {"n": "Shalom Wellness"}];
+  const CLIENT_STRIP = STRIP_DATA.map(c => [c.n, true]);
+  /* Strip logos for clients without a results card. bg matches the logo's own background. */
   const STRIP_LOGOS = {
     'Point B Immigration': { logo:'/assets/img/client-point-b-immigration.webp' },
     'IK Bar': { logo:'/assets/img/client-ik-bar.webp', bg:'#040605' },
     'Unnaggi Films': { logo:'/assets/img/client-unnaggi-films.webp', bg:'#221B4F' },
     'Dream Beauty': { logo:'/assets/img/client-dream-beauty.webp' }
   };
+  STRIP_DATA.forEach(c => { if (c.logo) STRIP_LOGOS[c.n] = { logo:c.logo, bg:c.bg }; });
   const logoOf = n => STRIP_LOGOS[n] || RESULTS.find(r => r.client === n) || {};
 
   /* FAQ. status 'pending' shows only in the preview view, and the demo assistant never uses it.
@@ -2799,7 +2798,10 @@
         ? `<span class="strip-logo${r.logoDark ? ' is-dark' : ''}"${r.bg ? ` style="background:${r.bg};border-color:${r.bg}"` : ''}><img src="${r.logo}" alt="${echo ? '' : esc(n)}" decoding="async"></span>`
         : `<span class="strip-name">${esc(n)}</span>`}</li>`; };
     const one = names.map(n => item(n, false)).join(''), echo = names.map(n => item(n, true)).join('');
-    if ($('marqueeTrack')) $('marqueeTrack').innerHTML = one + echo + echo + echo;
+    const track = $('marqueeTrack');
+    if (!track) return;
+    track.innerHTML = one + echo + echo + echo;
+    track.style.animationDuration = Math.max(60, names.length * 5) + 's';  /* same speed however many logos */
   }
   function renderAwards() {
     const sec = $('awards');

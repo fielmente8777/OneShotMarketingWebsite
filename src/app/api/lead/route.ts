@@ -108,8 +108,8 @@ export async function POST(req: Request) {
       signal: AbortSignal.timeout(15_000),
       cache: "no-store",
     });
-    const out = (await res.json().catch(() => ({}))) as { Status?: unknown };
-    if (!res.ok || !out.Status) {
+    const out = (await res.json().catch(() => ({}))) as { success?: unknown };
+    if (!res.ok || !out.success) {
       console.error("[lead] Eazotel did not accept the lead:", res.status);
       return respond(req, 502, {
         ok: false,

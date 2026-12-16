@@ -251,10 +251,10 @@
   /* ================= Site-wide: lead endpoint, analytics consent, business details ================= */
 
   /* Every form (quote bars, homepage quote form, Free Growth Audit form) sends its lead to Eazotel's contact system,
-     the same way the previous site did: POST JSON { Domain, Name, email, Contact, Description }, success when Status is true.
+     the same way the previous site did: POST JSON { domain, name, email, phone, message } to gian-new, success when success is true.
      If Eazotel answers anything else, the visitor sees an error with the phone number, never a false "sent".
      If the endpoint is ever emptied, forms fall back to opening a pre-filled email draft and say so. */
-  const FORM_ENDPOINT = 'https://nexon.eazotel.com/eazotel/addcontacts';
+  const FORM_ENDPOINT = 'https://gn.eazotel.com/api/v1/public/leads';
   const LEAD_DOMAIN = 'oneshotmarketing';
   /* Email alert: once Eazotel confirms a lead, a copy goes to the Google Apps Script that emails info@ (lead-alert.gs).
      Empty means off. Paste the script's Web app URL (ends in /exec) here. */
@@ -298,19 +298,19 @@
     return parts.join(', ');
   }
 
-  /* Returns 'sent', 'email' or 'error'. Never reports success unless the endpoint answered Status true. */
+  /* Returns 'sent', 'email' or 'error'. Never reports success unless the endpoint answered success true. */
   async function sendLead(formName, data, lines) {
     if (!FORM_ENDPOINT) {
       location.href = 'mailto:info@oneshotmarketing.ca?subject=' + encodeURIComponent('Free Growth Audit request: ' + (data.business || data.name)) + '&body=' + encodeURIComponent(lines.join('\n'));
       track('lead_email_draft', { form_name: formName });
       return 'email';
     }
-    const payload = { Domain: LEAD_DOMAIN, Name: String(data.name || '').trim(), email: String(data.email || '').trim(), Contact: leadPhone(data.phone), Description: leadDescription(formName, data) };
+    const payload = { domain: LEAD_DOMAIN, name: String(data.name || '').trim(), email: String(data.email || '').trim(), phone: leadPhone(data.phone), message: leadDescription(formName, data) };
     try {
       const res = await fetch(FORM_ENDPOINT, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(payload) });
       const out = await res.json().catch(() => ({}));
-      if (!res.ok || !out.Status) {
-        console.warn('Lead not delivered:', res.status, out.Message || out.message || '');
+      if (!res.ok || !out.success) {
+        console.warn('Lead not delivered:', res.status, (out.error && out.error.message) || out.message || '');
         throw new Error(res.status);
       }
       track('generate_lead', { form_name: formName });

@@ -9,7 +9,7 @@
  */
 
 /** Eazotel contact endpoint and site key, the same ones the previous site used. */
-export const EAZOTEL_ENDPOINT = "https://nexon.eazotel.com/eazotel/addcontacts";
+export const EAZOTEL_ENDPOINT = "https://gn.eazotel.com/api/v1/public/leads";
 /**
  * Email alert: the Google Apps Script web app that emails info@ for each lead (lead-alert.gs in the design source).
  * Empty means off. Keep it the same as LEAD_ALERT_URL in the browser code. LEAD_ALERT_URL in the environment overrides it.
@@ -176,11 +176,11 @@ export function parseLead(input: unknown): ParseResult {
 }
 
 export type EazotelPayload = {
-  Domain: string;
-  Name: string;
+  domain: string;
+  name: string;
   email: string;
-  Contact: string;
-  Description: string;
+  phone: string;
+  message: string;
 };
 
 /** Phone in the format the previous site sent: "+1 4165551234". */
@@ -218,11 +218,11 @@ export function leadDescription(form: string, v: Record<string, string>): string
 
 export function toEazotel(lead: Lead): EazotelPayload {
   return {
-    Domain: EAZOTEL_DOMAIN,
-    Name: lead.name,
+    domain: EAZOTEL_DOMAIN,
+    name: lead.name,
     email: lead.email,
-    Contact: leadPhone(lead.values.phone || ""),
-    Description: leadDescription(lead.form, lead.values),
+    phone: leadPhone(lead.values.phone || ""),
+    message: leadDescription(lead.form, lead.values),
   };
 }
 

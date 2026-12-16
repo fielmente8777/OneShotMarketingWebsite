@@ -21,20 +21,20 @@ The live site for oneshotmarketing.ca, hosted on Vercel.
 ## Where form leads go
 
 Every form (the quote bar in each page hero, the one above the footer, the homepage quote form and the
-Free Growth Audit form) sends its lead to Eazotel's contact system, the same way the previous site did:
+Free Growth Audit form) sends its lead to Eazotel's lead endpoint:
 
-- Endpoint: `https://nexon.eazotel.com/eazotel/addcontacts`
-- Body: `{ Domain: "oneshotmarketing", Name, email, Contact: "+1 4165551234", Description }`
-- Quote bars send `Description: "Industry Name: <industry>, Message: <message>"`, as before.
-  The homepage quote and Free Growth Audit forms send their extra answers in Description, starting with the form's name.
-- Success means Eazotel answers with `Status` true. Anything else shows the visitor an error with the phone
+- Endpoint: `https://gn.eazotel.com/api/v1/public/leads`
+- Body: `{ domain: "oneshotmarketing", name, email, phone: "+1 4165551234", message }`
+- Quote bars send `message: "Industry Name: <industry>, Message: <message>"`, as before.
+  The homepage quote and Free Growth Audit forms send their extra answers in message, starting with the form's name.
+- Success means Eazotel answers with `success` true. Anything else shows the visitor an error with the phone
   number, never a false thank-you.
 
 With JavaScript (almost every visitor) the browser posts straight to Eazotel. Without JavaScript the form posts to
 `/api/lead`, which checks it and sends the same request to Eazotel, then redirects to `/thank-you`.
 No setup or environment variables are needed.
 
-Landing page leads start their Description with "Landing page: Free Growth Audit request" and add the service,
+Landing page leads start their message with "Landing page: Free Growth Audit request" and add the service,
 business, website and the ad source (utm values and the page version), so you can see which ad brought each lead.
 
 ## Email alert for each lead
@@ -62,5 +62,5 @@ npm start         # http://localhost:3000
 ```
 
 Local testing without sending real leads: set `LEAD_ENDPOINT` to a local test server
-(for example `LEAD_ENDPOINT=http://127.0.0.1:9000/eazotel/addcontacts npm start`). The browser forms always post to
+(for example `LEAD_ENDPOINT=http://127.0.0.1:9000/api/v1/public/leads npm start`). The browser forms always post to
 the real Eazotel endpoint, so block it in your test browser.

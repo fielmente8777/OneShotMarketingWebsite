@@ -25,7 +25,7 @@ const good = {
 };
 
 test("same Eazotel endpoint and site key as the previous site", () => {
-  assert.equal(EAZOTEL_ENDPOINT, "https://nexon.eazotel.com/eazotel/addcontacts");
+  assert.equal(EAZOTEL_ENDPOINT, "https://gn.eazotel.com/api/v1/public/leads");
   assert.equal(EAZOTEL_DOMAIN, "oneshotmarketing");
 });
 
@@ -159,19 +159,19 @@ test("page must be an http(s) URL", () => {
 test("quote bar lead becomes the previous site's exact Eazotel request", () => {
   const r = parseLead(good);
   assert.deepEqual(toEazotel(r.lead), {
-    Domain: "oneshotmarketing",
-    Name: "Jane Doe",
+    domain: "oneshotmarketing",
+    name: "Jane Doe",
     email: "jane@example.com",
-    Contact: "+1 4165550123",
-    Description: "Industry Name: Insurance, Message: Need SEO help",
+    phone: "+1 4165550123",
+    message: "Industry Name: Insurance, Message: Need SEO help",
   });
 });
 
 test("audit and homepage forms carry their extra answers in Description", () => {
   const audit = parseLead({ ...good, form: "contact-audit", industry: "", message: "", business: "Acme", teamSize: "2-10", areas: ["lead-follow-up", "reporting"] });
-  assert.equal(toEazotel(audit.lead).Description, "Free Growth Audit request, Business: Acme, Team size: 2-10, Time lost on: lead-follow-up, reporting");
+  assert.equal(toEazotel(audit.lead).message, "Free Growth Audit request, Business: Acme, Team size: 2-10, Time lost on: lead-follow-up, reporting");
   const home = parseLead({ ...good, form: "home-quote", industry: "", business: "Acme", goal: "Website", message: "Soon" });
-  assert.equal(toEazotel(home.lead).Description, "Homepage quote request, Business: Acme, Needs: Website, Message: Soon");
+  assert.equal(toEazotel(home.lead).message, "Homepage quote request, Business: Acme, Needs: Website, Message: Soon");
   assert.equal(leadDescription("quote-bar-seo", {}), "Industry Name: , Message: ");
 });
 
@@ -186,8 +186,8 @@ test("phone formatted like the previous site", () => {
 test("names and messages pass through untouched apart from control characters", () => {
   const r = parseLead({ ...good, name: "Zoë O'Brien <b>", message: "Line 1\r\nLine 2\u0000" });
   const e = toEazotel(r.lead);
-  assert.equal(e.Name, "Zoë O'Brien <b>");
-  assert.equal(e.Description, "Industry Name: Insurance, Message: Line 1\nLine 2");
+  assert.equal(e.name, "Zoë O'Brien <b>");
+  assert.equal(e.message, "Industry Name: Insurance, Message: Line 1\nLine 2");
 });
 
 test("same-origin check", () => {
@@ -238,13 +238,13 @@ test("landing page form is accepted and its Description names the service and so
     service: "automation", business: "Patel Dental", siteUrl: "pateldental.ca", utm: "source=facebook; version=automation" });
   assert.equal(r.ok, true);
   const p = toEazotel(r.lead);
-  assert.equal(p.Description, "Landing page: Free Growth Audit request, Business: Patel Dental, Service: AI Automation, Website: pateldental.ca, Source: source=facebook; version=automation");
-  assert.equal(p.Contact, "+1 4165551234");
+  assert.equal(p.message, "Landing page: Free Growth Audit request, Business: Patel Dental, Service: AI Automation, Website: pateldental.ca, Source: source=facebook; version=automation");
+  assert.equal(p.phone, "+1 4165551234");
 });
 
 test("landing page lead with an unknown service keeps the raw value, a bad form name is refused", () => {
   const r = parseLead({ form: "landing-page", name: "Asha Patel", email: "asha@example.ca", service: "seo" });
   assert.equal(r.ok, true);
-  assert.match(toEazotel(r.lead).Description, /Service: seo/);
+  assert.match(toEazotel(r.lead).message, /Service: seo/);
   assert.equal(parseLead({ form: "landing-pages", name: "Asha Patel", email: "asha@example.ca" }).ok, false);
 });

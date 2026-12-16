@@ -578,6 +578,32 @@
       root.querySelectorAll('.lp-form-card').forEach(c => io.observe(c));
       addEventListener('scroll', sync, { passive: true });
     }
+
+    /* Client videos: Instagram's player reports its height, the arrows move one video at a time */
+    const vids = document.getElementById('lpVids');
+    if (vids) {
+      addEventListener('message', e => {
+        let host = '';
+        try { host = new URL(e.origin).hostname; } catch (x) { return; }
+        if (host !== 'www.instagram.com' && host !== 'instagram.com') return;
+        let msg;
+        try { msg = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (x) { return; }
+        const h = msg && msg.type === 'MEASURE' && msg.details && Number(msg.details.height);
+        if (!h || h < 200 || h > 2000) return;
+        const frame = [...vids.querySelectorAll('iframe')].find(f => f.contentWindow === e.source);
+        if (frame) frame.height = String(Math.round(h));
+      });
+      const btns = [...document.querySelectorAll('.lp-vids-btn')];
+      const step = () => { const li = vids.querySelector('.lp-vid'); return li ? li.getBoundingClientRect().width + 18 : 340; };
+      const sync = () => {
+        btns[0].disabled = vids.scrollLeft <= 2;
+        btns[1].disabled = vids.scrollLeft + vids.clientWidth >= vids.scrollWidth - 2;
+      };
+      btns.forEach(b => b.addEventListener('click', () => vids.scrollBy({ left: step() * Number(b.dataset.dir) })));
+      vids.addEventListener('scroll', sync, { passive: true });
+      addEventListener('resize', sync);
+      sync();
+    }
   })();
   /* ---------- v5 homepage ---------- */
   /* Technologies: tabbed stack. Every logo is a local data URI (simple-icons CC0, devicon MIT), so no third-party requests. */

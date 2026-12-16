@@ -4134,9 +4134,6 @@ section.lp-ph{font-style:normal;font-size:inherit;padding:80px 0;border-radius:0
 .lp-stats div{display:flex;flex-direction:column-reverse;gap:2px;padding-left:16px;border-left:3px solid var(--orange)}
 .lp-stats dd{margin:0;font-family:var(--f-head);font-weight:800;font-size:34px;line-height:1.1;color:var(--navy)}
 .lp-stats dt{font-size:14px;color:var(--grey);line-height:1.4}
-.lp-cl-h{margin:26px 0 10px;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-text)}
-.lp-clients{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0}
-.lp-clients li{border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px;color:var(--ink-2);background:var(--off)}
 
 .lp-sec{padding:84px 0}
 .lp-alt{background:var(--off)}

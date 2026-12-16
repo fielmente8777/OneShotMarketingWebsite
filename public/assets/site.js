@@ -2532,20 +2532,20 @@
       ['tncimmigration.com', 'TNC Immigration', 'Immigration'], ['destinationgateway.ca', 'Destination Gateway Immigration', 'Immigration'],
       ['vancouverfilmmaker.ca', 'Vancouver Filmmaker', 'Film and video education'], ['unnaggi.ca', 'Unnaggi Films', 'Video production'],
       ['s2mortgage.ca', 'S2 Mortgage Group', 'Mortgage'],
-      ['toplandexpress.ca', '', ''], ['campusdestination.com', 'Campus Destination', 'Education consulting'], ['chillichopsticks.ca', 'Chilli N Chopsticks', 'Restaurant'],
+      ['toplandexpress.com', 'Topland Express', 'Freight and logistics'], ['campusdestination.com', 'Campus Destination', 'Education consulting'], ['chillichopsticks.ca', 'Chilli N Chopsticks', 'Restaurant'],
       ['citysouthdental.ca', 'City South Dental', 'Dental'], ['theduodental.ca', 'Duo Dental', 'Dental'], ['wallmountmasters.ca', 'Wallmount Masters', 'Home services'],
       ['aicsimmigration.com', 'AICS Immigration', 'Immigration'], ['insuredbyrishi.com', '', 'Insurance'], ['pointbimmigration.com', 'Point B Immigration', 'Immigration'],
       ['dreambeautysalon.ca', 'Dream Beauty', 'Beauty'], ['deeslanguagelounge.com', 'Dee’s Language Lounge', 'Language school'],
       ['communeoneimmigration.com', 'Commune One Immigration', 'Immigration'], ['iccimmigration.ca', 'ICC Immigration', 'Immigration'],
       ['argusimmigration.com', 'Argus Immigration', 'Immigration'], ['panpacificimmigration.ca', 'Panpacific Immigration', 'Immigration'],
-      ['sand2snowimmigration.ca', 'Sand2Snow Immigration', 'Immigration'], ['karnalconsultancy.com', 'Karnal Consultancy', 'Study visas and immigration'],
+      ['sand2snowimmigration.com', 'Sand2Snow Immigration', 'Immigration'], ['karnalconsultancy.com', 'Karnal Consultancy', 'Study visas and immigration'],
       ['careinsurance.ca', 'Care Insurance & Financial', 'Insurance'], ['stuccodecor.com', 'Stucco Décor', 'Architectural mouldings'],
       ['marshalldrywall.ca', 'Marshall Drywall', 'Drywall'], ['jb26plumbing.ca', 'JB26 Plumbing & Heating', 'Plumbing and heating'],
       ['promptplumbingltd.ca', 'Prompt Plumbing', 'Plumbing and heating'], ['shggroup.ca', 'SHG Group', 'Renovation and technical services'],
       ['anahatbuildingsupply.com', 'Anahat Custom Glass & Closets', 'Custom glass'], ['tdotgroup.com', 'TDOT Group', 'Group of companies'],
       ['valenteinf.com', 'Valente Infrastructure', 'Construction management'], ['tdotcivil.ca', 'TDOT Civil', 'Utility infrastructure'],
       ['tdotitsolutions.ca', 'TDOT IT Solutions', 'IT infrastructure'], ['scrsservices.com', 'SCRS', 'Onsite technology services'],
-      ['theultimatehr.com', 'Ultimate HR', 'HR software'], ['survivorsprotectiveservices.ca', 'Survivors Protective Services', 'Security'],
+      ['theultimatehr.ca', 'Ultimate HR', 'Staffing and cleaning'], ['survivorsprotectiveservices.ca', 'Survivors Protective Services', 'Security'],
       ['lonewolfbar.ca', 'Lone Wolf Bar', 'Restaurant and bar'], ['azizifx.com', 'Azizi Forex Exchange', 'Currency exchange'],
       ['revon.ca', 'Revon', 'Health and beauty products'], ['shalomwellness.ca', 'Shalom Wellness', 'Wellness'],
       ['rankease.ca', 'Rankease', 'Local SEO software']
@@ -2557,7 +2557,7 @@
     const SITE_LOGO = { 'tncimmigration.com':'TNC Immigration', 'unnaggi.ca':'Unnaggi Films', 'campusdestination.com':'Campus Destination',
       'pointbimmigration.com':'Point B Immigration', 'dreambeautysalon.ca':'Dream Beauty', 'deeslanguagelounge.com':'Dee’s Language Lounge' };
     const SITE_AVATAR = { 'destinationgateway.ca':'destination_gateway_immg', 'chillichopsticks.ca':'chillichopsticks_kitchener', 'citysouthdental.ca':'citysouth_dental',
-      'karnalconsultancy.com':'karnal_consultancy', 'iccimmigration.ca':'icc_immigration', 'sand2snowimmigration.ca':'sand2snow_immigration' };
+      'karnalconsultancy.com':'karnal_consultancy', 'iccimmigration.ca':'icc_immigration', 'sand2snowimmigration.com':'sand2snow_immigration' };
     const ARROW = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>';
     const siteVis = (d, n) => {
       const pv = PREVIEW && !SITE_SHOTS[d] ? '<span class="wk-site-pv">Screenshot needed</span>' : '';
